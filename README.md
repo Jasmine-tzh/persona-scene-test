@@ -4,6 +4,9 @@
 
 结果类型全部原创，不使用 MBTI 四字母代码，也不与 MBTI 类型同名；不做心理诊断、医学建议或人格定论。
 
+- 线上地址：https://jasmine-tzh.github.io/persona-scene-test/
+- 代码仓库：https://github.com/Jasmine-tzh/persona-scene-test
+
 ## 技术栈
 
 - React 19 + Vite 7 + TypeScript
