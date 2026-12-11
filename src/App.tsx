@@ -1,169 +1,255 @@
-import { useEffect, useState } from 'react'
-import HomePage from './components/HomePage'
-import QuizPage from './components/QuizPage'
-import ResultPage from './components/ResultPage'
-import { questions } from './data/questions'
-import type { Answers, TestResult } from './data/types'
-import { buildResult } from './lib/scoring'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import Home from './pages/Home'
+import Quiz from './pages/Quiz'
+import Result from './pages/Result'
+import { getTest, tests } from './data/tests'
+import type { Answers, StoredResult, TestResult } from './data/types'
+import { resultFromScores, scoreTest } from './lib/scoring'
 import {
   clearProgress,
+  clearResult,
   loadHistory,
-  loadLastAnswers,
   loadProgress,
-  pushHistory,
-  saveLastAnswers,
+  loadResult,
   saveProgress,
-  type HistoryEntry,
+  saveResult,
 } from './lib/storage'
 
-type View = 'home' | 'quiz' | 'result'
+type Route =
+  | { name: 'home' }
+  | { name: 'quiz'; testId: string }
+  | { name: 'result'; testId: string }
 
-const TOTAL = questions.length
-
-const parseView = (): View => {
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  if (hash.startsWith('quiz')) return 'quiz'
-  if (hash.startsWith('result')) return 'result'
-  return 'home'
+interface QuizState {
+  testId: string
+  answers: Answers
+  index: number
+  startedAt: number
 }
 
-const navigate = (view: View) => {
-  if (window.location.hash !== `#/${view}`) window.location.hash = `#/${view}`
+function parseHash(): Route {
+  const raw = window.location.hash.replace(/^#\/?/, '')
+  const [name, id] = raw.split('/')
+  if (name === 'test' && id) return { name: 'quiz', testId: id }
+  if (name === 'result' && id) return { name: 'result', testId: id }
+  return { name: 'home' }
+}
+
+const navigate = (path: string) => {
+  window.location.hash = path
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 export default function App() {
-  const saved = loadProgress()
-  const [view, setView] = useState<View>(parseView)
-  const [answers, setAnswers] = useState<Answers>(saved?.answers ?? {})
-  const [index, setIndex] = useState<number>(Math.min(saved?.index ?? 0, TOTAL - 1))
-  const [startedAt, setStartedAt] = useState<number>(saved?.startedAt ?? Date.now())
-  const [result, setResult] = useState<TestResult | null>(null)
-  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
+  const [route, setRoute] = useState<Route>(parseHash)
+  const [quiz, setQuiz] = useState<QuizState | null>(null)
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    const onHash = () => setView(parseView())
+    const onHash = () => setRoute(parseHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   useEffect(() => {
-    if (view !== 'result' || result) return
-    const last = loadLastAnswers()
-    if (last) {
-      setResult(buildResult(last))
-    } else {
-      navigate('home')
-    }
-  }, [view, result])
-
-  const startNew = () => {
-    clearProgress()
-    setAnswers({})
-    setIndex(0)
-    setStartedAt(Date.now())
-    setResult(null)
-    navigate('quiz')
-  }
-
-  const continueSaved = () => {
-    const progress = loadProgress()
-    if (!progress) {
-      startNew()
+    if (route.name !== 'quiz') return
+    const test = getTest(route.testId)
+    if (!test) {
+      navigate('/')
       return
     }
-    setAnswers(progress.answers)
-    setIndex(Math.min(progress.index, TOTAL - 1))
-    setStartedAt(progress.startedAt)
-    navigate('quiz')
-  }
-
-  const finish = (finalAnswers: Answers) => {
-    const computed = buildResult(finalAnswers)
-    setResult(computed)
-    saveLastAnswers(finalAnswers)
-    clearProgress()
-    setAnswers({})
-    setIndex(0)
-    const entry: HistoryEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      createdAt: computed.createdAt,
-      compositeName: computed.composite.name,
-      answers: finalAnswers,
+    if (quiz?.testId === route.testId) return
+    const saved = loadProgress(route.testId)
+    if (saved && typeof saved.index === 'number' && saved.answers) {
+      setQuiz({
+        testId: route.testId,
+        answers: saved.answers,
+        index: Math.min(Math.max(saved.index, 0), test.questions.length - 1),
+        startedAt: saved.startedAt || Date.now(),
+      })
+    } else {
+      setQuiz({ testId: route.testId, answers: {}, index: 0, startedAt: Date.now() })
     }
-    pushHistory(entry)
-    setHistory(loadHistory())
-    navigate('result')
+  }, [route, quiz])
+
+  const results = useMemo(() => {
+    const map: Record<string, StoredResult> = {}
+    for (const test of tests) {
+      const stored = loadResult(test.id)
+      if (stored) map[test.id] = stored
+    }
+    return map
+  }, [tick, route])
+
+  const progressIds = useMemo(
+    () => tests.filter((test) => Boolean(loadProgress(test.id))).map((test) => test.id),
+    [tick, route],
+  )
+
+  const history = useMemo(() => loadHistory(), [tick, route])
+
+  const startTest = (testId: string) => {
+    const test = getTest(testId)
+    if (!test) return
+    const saved = loadProgress(testId)
+    if (saved) {
+      setQuiz({
+        testId,
+        answers: saved.answers ?? {},
+        index: Math.min(Math.max(saved.index, 0), test.questions.length - 1),
+        startedAt: saved.startedAt || Date.now(),
+      })
+    } else {
+      setQuiz({ testId, answers: {}, index: 0, startedAt: Date.now() })
+    }
+    navigate(`/test/${testId}`)
   }
 
   const handleSelect = (optionIndex: number) => {
-    const question = questions[index]
+    if (route.name !== 'quiz' || !quiz) return
+    const test = getTest(quiz.testId)
+    if (!test) return
+    const question = test.questions[quiz.index]
     if (!question) return
-    const next: Answers = { ...answers, [question.id]: optionIndex }
-    setAnswers(next)
-    if (index + 1 < TOTAL) {
-      setIndex(index + 1)
-      saveProgress(next, index + 1, startedAt)
-    } else {
-      finish(next)
+    const nextAnswers: Answers = { ...quiz.answers, [question.id]: optionIndex }
+
+    if (quiz.index + 1 < test.questions.length) {
+      const nextIndex = quiz.index + 1
+      setQuiz({ ...quiz, answers: nextAnswers, index: nextIndex })
+      saveProgress(test.id, {
+        answers: nextAnswers,
+        index: nextIndex,
+        startedAt: quiz.startedAt,
+        updatedAt: Date.now(),
+      })
+      setTick((value) => value + 1)
+      return
     }
+
+    const computed = scoreTest(test, nextAnswers)
+    const scores: Record<string, number> = {}
+    computed.dims.forEach((item) => {
+      scores[item.dim.id] = item.score
+    })
+    saveResult(
+      { testId: test.id, typeId: computed.type.id, scores, answeredAt: Date.now() },
+      test.title,
+      computed.type.name,
+    )
+    clearProgress(test.id)
+    setQuiz(null)
+    setTick((value) => value + 1)
+    navigate(`/result/${test.id}`)
   }
 
   const handleBack = () => {
-    if (index === 0) return
-    const next = index - 1
-    setIndex(next)
-    if (Object.keys(answers).length > 0) saveProgress(answers, next, startedAt)
+    if (!quiz) return
+    const test = getTest(quiz.testId)
+    if (!test) return
+    if (quiz.index === 0) return
+    const nextIndex = quiz.index - 1
+    setQuiz({ ...quiz, index: nextIndex })
+    saveProgress(test.id, {
+      answers: quiz.answers,
+      index: nextIndex,
+      startedAt: quiz.startedAt,
+      updatedAt: Date.now(),
+    })
+    setTick((value) => value + 1)
   }
 
   const handleQuit = () => {
-    if (Object.keys(answers).length > 0) saveProgress(answers, index, startedAt)
-    navigate('home')
+    if (quiz) {
+      if (Object.keys(quiz.answers).length > 0) {
+        saveProgress(quiz.testId, {
+          answers: quiz.answers,
+          index: quiz.index,
+          startedAt: quiz.startedAt,
+          updatedAt: Date.now(),
+        })
+      } else {
+        clearProgress(quiz.testId)
+      }
+      setTick((value) => value + 1)
+    }
+    setQuiz(null)
+    navigate('/')
   }
 
-  const openHistory = (entry: HistoryEntry) => {
-    setResult(buildResult(entry.answers))
-    navigate('result')
+  const restart = (testId: string) => {
+    clearProgress(testId)
+    clearResult(testId)
+    setQuiz({ testId, answers: {}, index: 0, startedAt: Date.now() })
+    setTick((value) => value + 1)
+    navigate(`/test/${testId}`)
+  }
+
+  const openResult = (testId: string) => {
+    if (!loadResult(testId)) return
+    navigate(`/result/${testId}`)
+  }
+
+  let content: ReactNode = null
+
+  if (route.name === 'home') {
+    content = (
+      <Home
+        history={history}
+        results={results}
+        progressIds={progressIds}
+        onStart={startTest}
+        onOpenResult={openResult}
+      />
+    )
+  } else if (route.name === 'quiz') {
+    const test = getTest(route.testId)
+    if (test && quiz?.testId === test.id) {
+      content = (
+        <Quiz
+          test={test}
+          answers={quiz.answers}
+          index={quiz.index}
+          onSelect={handleSelect}
+          onBack={handleBack}
+          onQuit={handleQuit}
+        />
+      )
+    }
+  } else {
+    const test = getTest(route.testId)
+    const stored = test ? loadResult(test.id) : null
+    let computed: TestResult | null = null
+    if (test && stored) computed = resultFromScores(test, stored.scores)
+    if (test && stored && computed) {
+      content = (
+        <Result
+          result={computed}
+          stored={stored}
+          onRestart={() => restart(test.id)}
+          onHome={() => navigate('/')}
+        />
+      )
+    }
+  }
+
+  if (!content) {
+    content = (
+      <main className="container container-narrow result-wrap">
+        <div className="disclaimer">
+          <p>没有找到这项测试的结果。</p>
+          <button className="btn btn-primary" onClick={() => navigate('/')}>
+            返回测试大厅
+          </button>
+        </div>
+      </main>
+    )
   }
 
   return (
     <div className="app-shell">
       <div className="orb orb-a" aria-hidden="true" />
       <div className="orb orb-b" aria-hidden="true" />
-
-      {view === 'home' && (
-        <HomePage
-          total={TOTAL}
-          answeredCount={Object.keys(answers).length}
-          onStart={startNew}
-          onContinue={continueSaved}
-          history={history}
-          onOpenHistory={openHistory}
-        />
-      )}
-
-      {view === 'quiz' && questions[index] && (
-        <QuizPage
-          question={questions[index]}
-          index={index}
-          total={TOTAL}
-          selected={answers[questions[index].id]}
-          answeredCount={Object.keys(answers).length}
-          onSelect={handleSelect}
-          onBack={handleBack}
-          onQuit={handleQuit}
-        />
-      )}
-
-      {view === 'result' && result && (
-        <ResultPage
-          result={result}
-          onRestart={startNew}
-          onHome={() => navigate('home')}
-          history={history}
-          onOpenHistory={openHistory}
-        />
-      )}
+      {content}
     </div>
   )
 }

@@ -1,8 +1,7 @@
-import type { Answers } from '../data/types'
+import type { Answers, StoredResult } from '../data/types'
 
-const PROGRESS_KEY = 'persona-scene-test:progress:v1'
-const HISTORY_KEY = 'persona-scene-test:history:v1'
-const LAST_KEY = 'persona-scene-test:last-answers:v1'
+const PREFIX = 'persona-scene-test'
+const HISTORY_KEY = `${PREFIX}:history:v1`
 
 export interface Progress {
   answers: Answers
@@ -12,11 +11,14 @@ export interface Progress {
 }
 
 export interface HistoryEntry {
-  id: string
-  createdAt: number
-  compositeName: string
-  answers: Answers
+  testId: string
+  testTitle: string
+  typeName: string
+  answeredAt: number
 }
+
+const progressKey = (testId: string) => `${PREFIX}:progress:${testId}`
+const resultKey = (testId: string) => `${PREFIX}:result:${testId}`
 
 const safeParse = <T,>(raw: string | null): T | null => {
   if (!raw) return null
@@ -29,62 +31,77 @@ const safeParse = <T,>(raw: string | null): T | null => {
 
 const storage = (): Storage | null => {
   try {
-    const probe = '__pst_probe__'
-    window.localStorage.setItem(probe, '1')
-    window.localStorage.removeItem(probe)
+    if (typeof window === 'undefined' || !window.localStorage) return null
     return window.localStorage
   } catch {
     return null
   }
 }
 
-export const loadProgress = (): Progress | null => {
+export function loadProgress(testId: string): Progress | null {
   const store = storage()
   if (!store) return null
-  const data = safeParse<Progress>(store.getItem(PROGRESS_KEY))
-  if (!data || typeof data !== 'object' || !data.answers) return null
-  if (Object.keys(data.answers).length === 0) return null
-  return data
+  const parsed = safeParse<Progress>(store.getItem(progressKey(testId)))
+  if (!parsed || !parsed.answers || typeof parsed.index !== 'number') return null
+  if (parsed.index < 0) return null
+  return parsed
 }
 
-export const saveProgress = (answers: Answers, index: number, startedAt: number) => {
+export function saveProgress(testId: string, progress: Progress): void {
   const store = storage()
   if (!store) return
-  const payload: Progress = { answers, index, startedAt, updatedAt: Date.now() }
-  store.setItem(PROGRESS_KEY, JSON.stringify(payload))
+  store.setItem(progressKey(testId), JSON.stringify(progress))
 }
 
-export const clearProgress = () => {
-  storage()?.removeItem(PROGRESS_KEY)
+export function clearProgress(testId: string): void {
+  const store = storage()
+  if (!store) return
+  store.removeItem(progressKey(testId))
 }
 
-export const saveLastAnswers = (answers: Answers) => {
-  storage()?.setItem(LAST_KEY, JSON.stringify(answers))
-}
-
-export const loadLastAnswers = (): Answers | null => {
+export function loadResult(testId: string): StoredResult | null {
   const store = storage()
   if (!store) return null
-  const data = safeParse<Answers>(store.getItem(LAST_KEY))
-  if (!data || Object.keys(data).length === 0) return null
-  return data
+  const parsed = safeParse<StoredResult>(store.getItem(resultKey(testId)))
+  if (!parsed || parsed.testId !== testId || !parsed.typeId) return null
+  return parsed
 }
 
-export const loadHistory = (): HistoryEntry[] => {
-  const store = storage()
-  if (!store) return []
-  const data = safeParse<HistoryEntry[]>(store.getItem(HISTORY_KEY))
-  if (!Array.isArray(data)) return []
-  return data.slice(0, 6)
-}
-
-export const pushHistory = (entry: HistoryEntry) => {
+export function saveResult(result: StoredResult, testTitle: string, typeName: string): void {
   const store = storage()
   if (!store) return
-  const next = [entry, ...loadHistory().filter((item) => item.id !== entry.id)].slice(0, 6)
+  store.setItem(resultKey(result.testId), JSON.stringify(result))
+  const history = loadHistory()
+  const next: HistoryEntry[] = [
+    { testId: result.testId, testTitle, typeName, answeredAt: result.answeredAt },
+    ...history.filter((item) => item.testId !== result.testId),
+  ].slice(0, 8)
   store.setItem(HISTORY_KEY, JSON.stringify(next))
 }
 
-export const clearHistory = () => {
-  storage()?.removeItem(HISTORY_KEY)
+export function clearResult(testId: string): void {
+  const store = storage()
+  if (!store) return
+  store.removeItem(resultKey(testId))
+  const history = loadHistory().filter((item) => item.testId !== testId)
+  store.setItem(HISTORY_KEY, JSON.stringify(history))
+}
+
+export function loadHistory(): HistoryEntry[] {
+  const store = storage()
+  if (!store) return []
+  const parsed = safeParse<HistoryEntry[]>(store.getItem(HISTORY_KEY))
+  if (!Array.isArray(parsed)) return []
+  return parsed.filter((item) => item && typeof item.testId === 'string')
+}
+
+export function clearAll(): void {
+  const store = storage()
+  if (!store) return
+  const keys: string[] = []
+  for (let i = 0; i < store.length; i += 1) {
+    const key = store.key(i)
+    if (key && key.startsWith(PREFIX)) keys.push(key)
+  }
+  keys.forEach((key) => store.removeItem(key))
 }

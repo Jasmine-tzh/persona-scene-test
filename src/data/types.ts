@@ -1,93 +1,97 @@
-export type SceneGroup = 'core' | 'relation' | 'fun' | 'life'
+export type TestGroup = 'core' | 'relation' | 'fun' | 'life'
 
-/** 六维倾向：[行动力, 秩序感, 探索欲, 社交能量, 情绪浓度, 独立边界]，取值 -2 ~ 2 */
-export type Vec6 = [number, number, number, number, number, number]
-
-export interface ProfileType {
-  /** 全局唯一 id，格式 `<sceneId>.<key>` */
+export interface TestType {
+  /** 测试内唯一 id，同时作为维度 id */
   id: string
-  /** 2-4 字显示名，结果卡片标题只显示它 */
+  /** 2-4 字显示名，结果页只突出这个 */
   name: string
-  /** 15-25 字一句话解释，卡片名下方小字展示 */
+  /** 15-25 字一句话解释 */
   explanation: string
   /** 优势一句话 */
   plus: string
   /** 注意点一句话 */
   minus: string
-  /** 六维倾向量 */
-  v: Vec6
-}
-
-export interface Scene {
-  id: string
-  group: SceneGroup
-  /** 场景中文标题，如「学习工作人格」 */
-  title: string
-  /** 场景一句话说明 */
-  subtitle: string
   /** 是否经过艺术化命名 */
   artistic: boolean
-  /** 是否娱乐化表达，卡片需要标注免责提示 */
-  playful: boolean
-  types: ProfileType[]
-  /** 该场景给关系相处的建议 */
-  relationTip: string
-  /** 该场景给工作学习的建议 */
-  workTip: string
 }
 
-export interface OptionDef {
-  /** 日常口语选项文案 */
+export interface Dimension {
+  id: string
   label: string
-  /** 分值映射：可同时影响多个场景的多个类型 */
+  hint: string
+}
+
+export interface Option {
+  id: string
+  text: string
+  /** 只影响本测试内的维度 */
   scores: Record<string, number>
 }
 
 export interface Question {
   id: string
-  /** 主场景，用于结果页归属与题目标签 */
-  sceneId: string
-  /** 测试页展示的场景标签 */
-  tag: string
-  prompt: string
-  options: OptionDef[]
+  text: string
+  options: Option[]
+}
+
+export interface Advice {
+  relation: string
+  work: string
+  life: string
+}
+
+export interface TestConfig {
+  id: string
+  group: TestGroup
+  /** 短标题，用于卡片、题目页标签 */
+  title: string
+  /** 完整名称，用于结果页与分享 */
+  displayName: string
+  /** 一句话说明 */
+  tagline: string
+  /** 首页卡片补充说明 */
+  intro: string
+  artistic: boolean
+  /** 娱乐化场景：需要标注“娱乐化表达，仅供自我探索” */
+  playful: boolean
+  /** 展示用预计用时 */
+  estimatedMinutes: number
+  /** 类型顺序即同分兜底优先级 */
+  types: TestType[]
+  dimensions: Dimension[]
+  questions: Question[]
+  advice: Advice
 }
 
 export type Answers = Record<string, number>
 
-export interface TypeScore {
-  type: ProfileType
+export interface DimScore {
+  dim: Dimension
   score: number
+  /** 相对最高维度的百分比（最高为 100） */
+  percent: number
+}
+
+export interface TypeScore {
+  type: TestType
+  score: number
+  /** 占总分比例 */
   share: number
 }
 
-export interface SceneResult {
-  scene: Scene
-  type: ProfileType
-  match: number
-  ranking: TypeScore[]
-}
-
-export interface DimensionScore {
-  key: string
-  label: string
-  value: number
-}
-
-export interface Composite {
-  name: string
-  parts: ProfileType[]
-  summary: string
-}
-
 export interface TestResult {
-  answers: Answers
-  scenes: SceneResult[]
-  composite: Composite
-  dims: DimensionScore[]
-  strengths: string[]
-  cautions: string[]
-  relationAdvice: string[]
-  workAdvice: string[]
-  createdAt: number
+  test: TestConfig
+  type: TestType
+  dims: DimScore[]
+  ranking: TypeScore[]
+  /** 最高类型得分 / 总分 */
+  match: number
+}
+
+/** localStorage 中保存的单个测试结果快照 */
+export interface StoredResult {
+  testId: string
+  typeId: string
+  scores: Record<string, number>
+  answeredAt: number
 }
