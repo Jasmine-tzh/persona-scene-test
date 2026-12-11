@@ -1,4 +1,4 @@
-import type { Dimension, Option, Question, TestType } from './types'
+import type { Advice, Dimension, Option, Question, TestType } from './types'
 
 export const t = (
   id: string,
@@ -7,7 +7,8 @@ export const t = (
   plus: string,
   minus: string,
   artistic = false,
-): TestType => ({ id, name, explanation, plus, minus, artistic })
+  tips?: Advice,
+): TestType => ({ id, name, explanation, plus, minus, artistic, tips })
 
 export const d = (id: string, label: string, hint: string): Dimension => ({ id, label, hint })
 

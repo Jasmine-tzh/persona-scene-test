@@ -43,8 +43,8 @@ export default function Quiz({ test, answers, index, onSelect, onBack, onQuit }:
   return (
     <main className="container container-narrow quiz-wrap">
       <div className="quiz-top">
-        <button className="btn-text" onClick={onQuit} aria-label="退出并回到测试大厅">
-          ← 大厅
+        <button className="btn-text" onClick={onQuit} aria-label="退出并返回探索入口">
+          ← 探索
         </button>
         <span className="quiz-counter">
           {index + 1} / {total}
@@ -57,7 +57,7 @@ export default function Quiz({ test, answers, index, onSelect, onBack, onQuit }:
 
       <div className="quiz-tags">
         <span className="q-tag">{test.title}</span>
-        <span className="chip chip-soft">独立测试</span>
+        <span className="chip chip-soft">单项计分</span>
         {test.playful && <span className="chip chip-warn">娱乐化表达</span>}
       </div>
 

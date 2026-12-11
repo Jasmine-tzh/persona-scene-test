@@ -1,5 +1,11 @@
 export type TestGroup = 'core' | 'relation' | 'fun' | 'life'
 
+export interface Advice {
+  relation: string
+  work: string
+  life: string
+}
+
 export interface TestType {
   /** 测试内唯一 id，同时作为维度 id */
   id: string
@@ -13,6 +19,8 @@ export interface TestType {
   minus: string
   /** 是否经过艺术化命名 */
   artistic: boolean
+  /** 该类型专属的相处 / 工作 / 生活建议 */
+  tips?: Advice
 }
 
 export interface Dimension {
@@ -32,12 +40,6 @@ export interface Question {
   id: string
   text: string
   options: Option[]
-}
-
-export interface Advice {
-  relation: string
-  work: string
-  life: string
 }
 
 export interface TestConfig {
@@ -84,6 +86,8 @@ export interface TestResult {
   type: TestType
   dims: DimScore[]
   ranking: TypeScore[]
+  /** 各维度原始累加分，用于写入 localStorage 后重建结果 */
+  totals: Record<string, number>
   /** 最高类型得分 / 总分 */
   match: number
 }

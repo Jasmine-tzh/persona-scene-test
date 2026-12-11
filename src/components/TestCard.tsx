@@ -66,11 +66,11 @@ export default function TestCard({ test, group, recentName, hasProgress, onStart
           最近结果 <b>{recentName}</b>
         </div>
       ) : (
-        <div className="test-card-recent muted">还没有结果，做一次看看</div>
+        <div className="test-card-recent muted">还没有结果，可以试试</div>
       )}
 
       <div className="test-card-foot">
-        <span className="test-card-cta">{hasProgress ? '继续作答' : '开始测试'}</span>
+        <span className="test-card-cta">{hasProgress ? '继续探索' : '开始探索'}</span>
         <span className="arrow" aria-hidden="true">
           →
         </span>

@@ -51,6 +51,7 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
   }
 
   const topThree = result.ranking.slice(0, 3)
+  const tips = type.tips ?? test.advice
   const dateText = new Date(stored.answeredAt).toLocaleString('zh-CN', {
     month: '2-digit',
     day: '2-digit',
@@ -62,9 +63,9 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
     <main className="container container-narrow result-wrap">
       <div className="result-topbar">
         <button className="btn-text" onClick={onHome}>
-          ← 返回测试大厅
+          ← 返回探索入口
         </button>
-        <span className="chip chip-soft">当前测试 · 独立结果</span>
+        <span className="chip chip-soft">单项结果</span>
       </div>
 
       <header className="result-hero">
@@ -108,7 +109,7 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
         </div>
 
         <p className="result-note">
-          这是「{test.title}」这一项测试的独立结果，只由本套题的 {test.dimensions.length} 个维度计分，不与其他场景合并。
+          这是「{test.title}」这一条路径的结果，只由本套题的 {test.dimensions.length} 个维度计分。
         </p>
       </header>
 
@@ -126,7 +127,7 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
                 <div className="dim-head">
                   <b>{item.dim.label}</b>
                   <span>
-                    {item.score} 分 · {item.dim.hint}
+                    {item.percent}% · {item.dim.hint}
                   </span>
                 </div>
                 <div className="dim-bar">
@@ -193,19 +194,19 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
             <h3>
               <span aria-hidden="true">💞</span> 相处
             </h3>
-            <p className="advice-text">{test.advice.relation}</p>
+            <p className="advice-text">{tips.relation}</p>
           </article>
           <article className="advice-card">
             <h3>
               <span aria-hidden="true">🧩</span> 工作学习
             </h3>
-            <p className="advice-text">{test.advice.work}</p>
+            <p className="advice-text">{tips.work}</p>
           </article>
           <article className="advice-card">
             <h3>
               <span aria-hidden="true">🌤️</span> 生活
             </h3>
-            <p className="advice-text">{test.advice.life}</p>
+            <p className="advice-text">{tips.life}</p>
           </article>
         </div>
       </section>
@@ -223,10 +224,10 @@ export default function Result({ result, stored, onRestart, onHome }: Props) {
 
       <div className="result-actions">
         <button className="btn btn-primary" onClick={onRestart}>
-          重新做这项测试
+          重新探索这一项
         </button>
         <button className="btn btn-ghost" onClick={onHome}>
-          返回测试大厅
+          返回探索入口
         </button>
       </div>
 

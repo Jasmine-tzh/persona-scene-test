@@ -127,10 +127,7 @@ export default function App() {
     }
 
     const computed = scoreTest(test, nextAnswers)
-    const scores: Record<string, number> = {}
-    computed.dims.forEach((item) => {
-      scores[item.dim.id] = item.score
-    })
+    const scores: Record<string, number> = { ...computed.totals }
     saveResult(
       { testId: test.id, typeId: computed.type.id, scores, answeredAt: Date.now() },
       test.title,
@@ -238,7 +235,7 @@ export default function App() {
         <div className="disclaimer">
           <p>没有找到这项测试的结果。</p>
           <button className="btn btn-primary" onClick={() => navigate('/')}>
-            返回测试大厅
+            返回探索入口
           </button>
         </div>
       </main>

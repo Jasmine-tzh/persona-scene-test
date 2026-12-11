@@ -1,7 +1,8 @@
 import type { Answers, StoredResult } from '../data/types'
 
 const PREFIX = 'persona-scene-test'
-const HISTORY_KEY = `${PREFIX}:history:v1`
+const SCHEMA = 'v2'
+const HISTORY_KEY = `${PREFIX}:history:${SCHEMA}`
 
 export interface Progress {
   answers: Answers
@@ -17,8 +18,8 @@ export interface HistoryEntry {
   answeredAt: number
 }
 
-const progressKey = (testId: string) => `${PREFIX}:progress:${testId}`
-const resultKey = (testId: string) => `${PREFIX}:result:${testId}`
+const progressKey = (testId: string) => `${PREFIX}:progress:${SCHEMA}:${testId}`
+const resultKey = (testId: string) => `${PREFIX}:result:${SCHEMA}:${testId}`
 
 const safeParse = <T,>(raw: string | null): T | null => {
   if (!raw) return null

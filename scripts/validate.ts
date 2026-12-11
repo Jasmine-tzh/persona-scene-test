@@ -3,24 +3,24 @@ import { scoreTest } from '../src/lib/scoring'
 import type { Answers, TestConfig } from '../src/data/types'
 
 const EXPECTED: Record<string, { names: string[]; minQ: number; maxQ: number; playful: boolean }> = {
-  study: { names: ['疾冲型', '磐石型', '共筑型', '探路型', '秩序型', '灵光型'], minQ: 10, maxQ: 12, playful: false },
-  loveAttach: { names: ['趋光型', '回响型', '独岛型', '潮汐型', '稳泊型'], minQ: 10, maxQ: 12, playful: false },
-  seven: { names: ['锋芒欲', '对标欲', '烈焰欲', '躺平欲', '囤积欲', '饕餮欲', '心动欲'], minQ: 8, maxQ: 10, playful: true },
-  dark: { names: ['棋手型', '锋刃型', '静观型', '试探型', '掌局型', '疏离型'], minQ: 8, maxQ: 10, playful: true },
-  cat: { names: ['云绒猫', '狸影猫', '暖橘猫', '暹罗猫', '夜瞳猫'], minQ: 8, maxQ: 10, playful: true },
-  dog: { names: ['牧云犬', '暖阳犬', '柴风犬', '乡野犬', '守望犬'], minQ: 8, maxQ: 10, playful: true },
-  breakup: { names: ['清空型', '复盘型', '封存型', '生长型', '转移型', '慢回弹型'], minQ: 8, maxQ: 10, playful: true },
-  loveRole: { names: ['掌舵者', '暖巢者', '同游者', '观星者', '独行者', '回音者'], minQ: 8, maxQ: 10, playful: false },
-  literary: { names: ['孤岛侦探', '旅店说书', '荒原骑士', '花园观察', '城市漫游', '旧信收藏'], minQ: 8, maxQ: 10, playful: true },
-  travel: { names: ['蓝图旅人', '随风旅人', '印记旅人', '沉浸旅人', '精算旅人', '体验旅人'], minQ: 8, maxQ: 10, playful: false },
-  groupChat: { names: ['点火者', '潜水员', '表情客', '长文官', '私聊派', '静退者'], minQ: 8, maxQ: 10, playful: false },
-  stress: { names: ['拆局者', '避风者', '倾诉者', '硬撑者', '转移者', '重启者'], minQ: 10, maxQ: 12, playful: false },
-  consume: { names: ['考据派', '心动派', '精算派', '氛围派', '囤积派', '极简派'], minQ: 8, maxQ: 10, playful: false },
-  conflict: { names: ['直球派', '缓冲派', '避锋派', '协商派', '留痕派', '冷却派'], minQ: 8, maxQ: 10, playful: false },
-  time: { names: ['先行者', '压线者', '整块者', '碎片者', '重置者', '随机者'], minQ: 8, maxQ: 10, playful: false },
-  content: { names: ['考据党', '共鸣党', '爽感党', '收藏党', '实用党', '围观党'], minQ: 8, maxQ: 10, playful: false },
-  friend: { names: ['召集人', '树洞', '救场员', '吐槽官', '边界者', '长伴者'], minQ: 8, maxQ: 10, playful: false },
-  ai: { names: ['指令师', '迭代客', '方案派', '开跑派', '审稿官', '实验家'], minQ: 8, maxQ: 10, playful: false },
+  study: { names: ['疾冲型', '磐石型', '共筑型', '探路型', '秩序型', '灵光型'], minQ: 30, maxQ: 32, playful: false },
+  loveAttach: { names: ['趋光型', '回响型', '独岛型', '潮汐型', '稳泊型'], minQ: 30, maxQ: 32, playful: false },
+  seven: { names: ['锋芒欲', '对标欲', '烈焰欲', '躺平欲', '囤积欲', '饕餮欲', '心动欲'], minQ: 28, maxQ: 30, playful: true },
+  dark: { names: ['棋手型', '锋刃型', '静观型', '试探型', '掌局型', '疏离型'], minQ: 28, maxQ: 30, playful: true },
+  cat: { names: ['云绒猫', '狸影猫', '暖橘猫', '暹罗猫', '夜瞳猫'], minQ: 28, maxQ: 30, playful: true },
+  dog: { names: ['牧云犬', '暖阳犬', '柴风犬', '乡野犬', '守望犬'], minQ: 28, maxQ: 30, playful: true },
+  breakup: { names: ['清空型', '复盘型', '封存型', '生长型', '转移型', '慢回弹型'], minQ: 28, maxQ: 30, playful: true },
+  loveRole: { names: ['掌舵者', '暖巢者', '同游者', '观星者', '独行者', '回音者'], minQ: 28, maxQ: 30, playful: false },
+  literary: { names: ['孤岛侦探', '旅店说书', '荒原骑士', '花园观察', '城市漫游', '旧信收藏'], minQ: 28, maxQ: 30, playful: true },
+  travel: { names: ['蓝图旅人', '随风旅人', '印记旅人', '沉浸旅人', '精算旅人', '体验旅人'], minQ: 28, maxQ: 30, playful: false },
+  groupChat: { names: ['点火者', '潜水员', '表情客', '长文官', '私聊派', '静退者'], minQ: 28, maxQ: 30, playful: false },
+  stress: { names: ['拆局者', '避风者', '倾诉者', '硬撑者', '转移者', '重启者'], minQ: 30, maxQ: 32, playful: false },
+  consume: { names: ['考据派', '心动派', '精算派', '氛围派', '囤积派', '极简派'], minQ: 28, maxQ: 30, playful: false },
+  conflict: { names: ['直球派', '缓冲派', '避锋派', '协商派', '留痕派', '冷却派'], minQ: 28, maxQ: 30, playful: false },
+  time: { names: ['先行者', '压线者', '整块者', '碎片者', '重置者', '随机者'], minQ: 28, maxQ: 30, playful: false },
+  content: { names: ['考据党', '共鸣党', '爽感党', '收藏党', '实用党', '围观党'], minQ: 28, maxQ: 30, playful: false },
+  friend: { names: ['召集人', '树洞', '救场员', '吐槽官', '边界者', '长伴者'], minQ: 28, maxQ: 30, playful: false },
+  ai: { names: ['指令师', '迭代客', '方案派', '开跑派', '审稿官', '实验家'], minQ: 28, maxQ: 30, playful: false },
 }
 
 const errors: string[] = []
@@ -48,8 +48,8 @@ for (const test of tests) {
   }
 
   if (!groupMeta[test.group]) fail(`${test.id} 的分组 ${test.group} 未定义`)
-  if (test.questions.length < 8 || test.questions.length > 12) {
-    fail(`${test.id} 题量为 ${test.questions.length}，应在 8-12 之间`)
+  if (test.questions.length < 28 || test.questions.length > 32) {
+    fail(`${test.id} 题量为 ${test.questions.length}，应在 28-32 之间`)
   }
   if (test.questions.length < expected.minQ || test.questions.length > expected.maxQ) {
     fail(`${test.id} 题量为 ${test.questions.length}，期望 ${expected.minQ}-${expected.maxQ}`)
@@ -73,6 +73,12 @@ for (const test of tests) {
     const len = charCount(type.explanation)
     if (len < 15 || len > 25) fail(`${test.id}.${type.id} 解释长度 ${len}，应为 15-25 字：${type.explanation}`)
     if (!type.plus || !type.minus) fail(`${test.id}.${type.id} 缺少优势或注意点`)
+    if (!type.tips) fail(`${test.id}.${type.id} 缺少该类型专属建议`)
+    if (type.tips) {
+      for (const key of ['relation', 'work', 'life'] as const) {
+        if (type.tips[key].trim().length < 10) fail(`${test.id}.${type.id} 的 ${key} 建议过短`)
+      }
+    }
     const dim = test.dimensions.find((item) => item.id === type.id)
     if (!dim) fail(`${test.id}.${type.id} 没有对应维度`)
     if (dim && dim.label.length > 6) fail(`${test.id}.${type.id} 维度标签过长：${dim.label}`)
